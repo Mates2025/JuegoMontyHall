@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Monty Hall - Gato Presentador</title>
+<style>
+  body { text-align:center; font-family: Arial; background:#f0f0f0; margin:0; padding:0; }
+  #container { padding-top:50px; }
+  #mensaje { 
+    display:inline-block; 
+    background:white; 
+    border:2px solid black; 
+    border-radius:10px; 
+    padding:15px; 
+    font-size:18px; 
+    text-align:left; 
+    max-width:400px; 
+    margin-bottom:20px;
+  }
+  #gato { display:block; margin:0 auto 20px auto; } /* centrado */
+  #puertas { margin-top:30px; }
+  .puerta { display:inline-block; margin:10px; width:120px; height:160px; background:brown; cursor:pointer; line-height:160px; vertical-align:top; border-radius:5px; position:relative; font-size:18px; color:white; }
+  .puerta.abierta { background:lightgrey; }
+  #reiniciar { display:none; margin-top:20px; padding:10px 20px; font-size:16px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<div id="container">
+  <div id="mensaje">
+    Bienvenidos al concurso, detrás de una de estas puertas hay un coche, las otras dos esconden una cabra. Elige una puerta.
+  </div>
+  <div id="gato">😺</div>
+  <div id="puertas">
+    <div class="puerta" data-num="1">Puerta 1</div>
+    <div class="puerta" data-num="2">Puerta 2</div>
+    <div class="puerta" data-num="3">Puerta 3</div>
+  </div>
+  <button id="reiniciar">Jugar otra vez</button>
+</div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyIMV5mn1uiX4qxeHZYO1LHE4MYnFuOcOkbxC0g0txAhy4Ox0ebg8_194Upsx4DImc5/exec";
+
+let puertaPremiada, puertaElegida, puertaRevelada;
+let cambio = false;
+
+function iniciarJuego() {
+  puertaPremiada = Math.floor(Math.random()*3)+1;
+  puertaElegida = 0;
+  puertaRevelada = 0;
+  cambio = false;
+  document.getElementById("mensaje").innerText = "Bienvenidos al concurso, detrás de una de estas puertas hay un coche, las otras dos esconden una cabra. Elige una puerta.";
+  document.querySelectorAll(".puerta").forEach(p => {
+    p.classList.remove("abierta");
+    p.innerHTML = "Puerta " + p.dataset.num;
+    p.style.pointerEvents = "auto";
+    p.style.fontSize = "18px";
+    p.style.lineHeight = "160px";
+  });
+  document.getElementById("reiniciar").style.display = "none";
+}
+
+document.querySelectorAll(".puerta").forEach(p => {
+  p.addEventListener("click", ()=> {
+    if(puertaElegida === 0){
+      puertaElegida = parseInt(p.dataset.num);
+      let opciones = [1,2,3].filter(n => n!==puertaElegida && n!==puertaPremiada);
+      puertaRevelada = opciones[Math.floor(Math.random()*opciones.length)];
+      document.getElementById("mensaje").innerText = `Buena elección. Te doy una pista: la puerta ${puertaRevelada} contenía una cabra. ¿Quieres cambiar de puerta? Haz clic en otra puerta o mantén la tuya.`;
+      let puertaR = document.querySelector(`.puerta[data-num='${puertaRevelada}']`);
+      puertaR.classList.add("abierta");
+      puertaR.innerHTML = "🐐";
+      puertaR.style.lineHeight = "160px";
+      puertaR.style.fontSize = "50px";
+      puertaR.style.pointerEvents = "none";
+    } else {
+      let nuevaEleccion = parseInt(p.dataset.num);
+      if(nuevaEleccion !== puertaElegida){
+        cambio = true;
+        puertaElegida = nuevaEleccion;
+      }
+      mostrarResultado();
+    }
+  });
+});
+
+function mostrarResultado(){
+  document.querySelectorAll(".puerta").forEach(p => p.style.pointerEvents="none");
+  let puerta = document.querySelector(`.puerta[data-num='${puertaElegida}']`);
+  puerta.classList.add("abierta");
+  if(puertaElegida === puertaPremiada){
+    puerta.innerHTML = "🚗";
+    puerta.style.lineHeight = "160px";
+    puerta.style.fontSize = "50px";
+    document.getElementById("mensaje").innerText = "¡Enhorabuena! Has ganado el coche 🎉";
+    enviarDatos("Sí", "Sí");
+  } else {
+    puerta.innerHTML = "🐐";
+    puerta.style.lineHeight = "160px";
+    puerta.style.fontSize = "50px";
+    document.getElementById("mensaje").innerText = "¡Oh, no, te tocó una cabra! 😅";
+    enviarDatos(cambio ? "Sí" : "No", "No");
+  }
+  document.getElementById("reiniciar").style.display = "inline-block";
+}
+
+function enviarDatos(cambioTexto, ganoTexto){
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      jugador: "anonimo",
+      cambio: cambioTexto,
+      gano: ganoTexto,
+      puertaElegida: puertaElegida,
+      puertaPremiada: puertaPremiada
+    })
+  })
+  .then(res => res.json())
+  .then(data => console.log("Respuesta Apps Script:", data))
+  .catch(err => console.error("Error enviando datos:", err));
+}
+
+document.getElementById("reiniciar").addEventListener("click", iniciarJuego);
+
+iniciarJuego();
+</script>
+
+</body>
+</html>
