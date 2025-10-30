@@ -16,8 +16,9 @@
     text-align:left; 
     max-width:400px; 
     margin-bottom:20px;
+    white-space: pre-line; /* Para que salten líneas */
   }
-  #gato { display:block; margin:0 auto 20px auto; } /* centrado */
+  #gato { display:block; margin:0 auto 20px auto; } 
   #puertas { margin-top:30px; }
   .puerta { display:inline-block; margin:10px; width:120px; height:160px; background:brown; cursor:pointer; line-height:160px; vertical-align:top; border-radius:5px; position:relative; font-size:18px; color:white; }
   .puerta.abierta { background:lightgrey; }
@@ -40,7 +41,7 @@
 </div>
 
 <script>
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyIMV5mn1uiX4qxeHZYO1LHE4MYnFuOcOkbxC0g0txAhy4Ox0ebg8_194Upsx4DImc5/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxXgBNXCWcCafdJLEJAzPqU0DL9Uuven0Q823G25to9OyDd55D6-bQDD9mY7S_SwE43/exec"; // Pega aquí la URL de tu Web App
 
 let puertaPremiada, puertaElegida, puertaRevelada;
 let cambio = false;
@@ -108,9 +109,7 @@ function mostrarResultado(){
 function enviarDatos(cambioTexto, ganoTexto){
   fetch(SCRIPT_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       jugador: "anonimo",
       cambio: cambioTexto,
@@ -119,9 +118,12 @@ function enviarDatos(cambioTexto, ganoTexto){
       puertaPremiada: puertaPremiada
     })
   })
-  .then(res => res.json())
-  .then(data => console.log("Respuesta Apps Script:", data))
-  .catch(err => console.error("Error enviando datos:", err));
+  .then(data => {
+    document.getElementById("mensaje").innerText += "\n[Datos enviados correctamente al servidor]";
+  })
+  .catch(err => {
+    document.getElementById("mensaje").innerText += "\n[Error al enviar los datos]";
+  });
 }
 
 document.getElementById("reiniciar").addEventListener("click", iniciarJuego);
